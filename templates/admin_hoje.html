@@ -1,0 +1,28 @@
+{% extends "admin_base.html" %}
+{% block conteudo %}
+<h2>Justificativas aguardando análise ({{ pend|length }})</h2>
+{% if pend %}
+<div class="rolar"><table>
+  <tr><th>Funcionário</th><th>Data</th><th>Tipo</th><th>Motivo</th><th>Decisão</th></tr>
+  {% for j in pend %}
+  <tr><td>{{ j.nome }}</td><td>{{ j.data|data_br }}</td><td>{{ j.tipo }}</td><td>{{ j.motivo }}</td>
+    <td><form method="post" action="/admin/justificativa/{{ j.id }}/decidir">
+      <input name="resposta" placeholder="Resposta (opcional)" style="width:11rem">
+      <button name="acao" value="aprovada">Aprovar</button>
+      <button name="acao" value="rejeitada" class="verm">Rejeitar</button></form></td></tr>
+  {% endfor %}
+</table></div>
+<p><small class="muted">Aprovar abona a falta ou o atraso daquele dia (não desconta no pagamento). Horas extras não são afetadas.</small></p>
+{% else %}<p>Nenhuma justificativa pendente.</p>{% endif %}
+
+<h2>Hoje, {{ hoje|string|data_br }}</h2>
+<div class="rolar"><table>
+  <tr><th>Funcionário</th><th>Situação</th><th>Batidas</th><th>Observação</th></tr>
+  {% for s in status %}
+  <tr><td>{{ s.nome }}</td>
+    <td><span class="tag {{ 'amarelo-t' if s.cor=='amarelo' else s.cor }}">{{ s.status }}</span></td>
+    <td>{{ s.batidas|join(' · ') or '-' }}</td>
+    <td>{% if s.atraso %}Chegou com {{ s.atraso }} min de atraso{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4">Nenhum funcionário ativo. Cadastre em "Funcionários".</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

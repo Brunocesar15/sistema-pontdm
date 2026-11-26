@@ -1,0 +1,28 @@
+Sistema de Ponto
+1) pip install -r requirements.txt
+2) (opcional) defina a senha do admin:  set PONTO_ADMIN=suasenha   (Windows)  |  export PONTO_ADMIN=suasenha (Linux/Mac)
+3) python app.py
+4) Tela de ponto: http://localhost:5000    Admin: http://localhost:5000/admin/login  (senha padrão: admin123)
+Login do funcionário: nome + CPF (cadastrados no admin). Se você criou um ponto.db com a versão anterior (PIN), apague-o antes de rodar.
+Regras de cálculo, feriados e adicionais: edite config.py
+Faça backup periódico do arquivo ponto.db
+
+GEOLOCALIZAÇÃO
+- Preencha LOJA_LAT / LOJA_LNG / RAIO_METROS no config.py. Com LOJA_LAT = None a verificação fica desligada.
+- O navegador SÓ libera o GPS em HTTPS (ou em localhost). Na hospedagem, ative o certificado HTTPS.
+- Cada batida guarda latitude, longitude, precisão e distância da loja (visível no admin).
+
+FOTO NA BATIDA
+- Cada batida salva uma selfie (pasta fotos/, só o admin enxerga). A câmera exige HTTPS, como o GPS.
+- config.py: FOTO_OBRIGATORIA (True/False) e FOTOS_GUARDAR_DIAS (fotos mais antigas são apagadas ao iniciar).
+- Avise os funcionários que a foto é coletada para controle de jornada (LGPD).
+
+NOVIDADES (painel admin)
+- Hoje: quem está trabalhando, no almoço, atrasado, e as justificativas pendentes para aprovar/rejeitar.
+- Funcionários: editar nome, ativar/desativar e reajustar o valor da hora (vale a partir da data; meses antigos não mudam).
+- Relatório: abonos (atestado etc.), justificativas, marcações manuais, fechar/reabrir o mês e baixar o PDF.
+- Folha do mês: resumo de todos os funcionários, com total a pagar.
+- Feriados: cadastro (feriado trabalhado = extra de 100%). Os nacionais fixos já vêm cadastrados.
+- Auditoria: histórico das alterações feitas no painel.
+- Funcionário: botão "Justificar atraso ou falta" na tela de ponto.
+Senha do admin: padrão admin123. Para trocar de forma permanente no Windows: setx PONTO_ADMIN suasenha (e abra um terminal novo).

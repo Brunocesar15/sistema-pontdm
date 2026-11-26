@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#010066">
+<title>Ponto - {{ loja }}</title>
+<link rel="icon" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+  :root{--azul:#010066;--amarelo:#ffff00}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;min-height:100vh;background:var(--azul);color:#fff;display:flex;flex-direction:column}
+  header{background:var(--amarelo);text-align:center;padding:.6rem 1rem;border-bottom:6px solid #fff}
+  header img{max-width:100%;width:520px;height:auto;display:block;margin:0 auto}
+  main{flex:1;display:flex;flex-direction:column;align-items:center;padding:1.5rem 1rem 2rem}
+  #relogio{font-size:3.4rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.05rem}
+  #data{opacity:.85;margin:.1rem 0 1.4rem;text-transform:capitalize}
+  .card{background:#fff;color:var(--azul);width:100%;max-width:420px;border-radius:18px;padding:1.4rem;box-shadow:0 10px 30px rgba(0,0,0,.35);border-top:6px solid var(--amarelo)}
+  .card h2{margin:0 0 1rem;font-size:1.2rem;text-align:center}
+  label{display:block;font-size:.85rem;font-weight:600;margin:.8rem 0 .25rem}
+  input{width:100%;font-size:1.2rem;padding:.75rem .9rem;border:2px solid #c9c9e6;border-radius:10px;color:#111}
+  input:focus{outline:none;border-color:var(--azul)}
+  #cam{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-bottom:.4rem}
+  #cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #camerr{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:#fff;padding:1rem;font-size:.95rem}
+  button{width:100%;margin-top:1.2rem;font-size:1.25rem;font-weight:700;padding:.9rem;border:0;border-radius:12px;background:var(--amarelo);color:var(--azul);cursor:pointer;box-shadow:0 3px 0 #b8b800}
+  button:active{transform:translateY(2px);box-shadow:none} button:disabled{opacity:.6}
+  #msg{margin-top:1rem;min-height:3.2rem;text-align:center;font-size:1.1rem;font-weight:600}
+  .ok{color:#0a7a2f} .erro{color:#c0152a}
+  #extra{margin-top:.4rem;text-align:center;font-size:.95rem;color:#8a4b00;font-weight:600} #extra a{color:var(--azul)}
+  .links{text-align:center;margin-top:1.1rem} .links a{color:var(--amarelo)}
+  footer{text-align:center;font-size:.75rem;opacity:.7;padding:0 1rem 1rem}
+</style>
+</head>
+<body>
+<header><img src="/static/banner.png" alt="{{ loja }}"></header>
+<main>
+  <div id="relogio">--:--:--</div>
+  <div id="data"></div>
+  <div class="card">
+    <h2>Registrar ponto</h2>
+    <div id="cam"><video id="video" autoplay playsinline muted></video><div id="camerr"></div></div>
+    <label for="nome">Nome</label>
+    <input id="nome" type="text" autocomplete="off" autocapitalize="words" placeholder="Seu nome">
+    <label for="cpf">CPF</label>
+    <input id="cpf" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00">
+    <button id="btn">Bater ponto</button>
+    <div id="msg"></div>
+    <div id="extra"></div>
+  </div>
+  <div class="links"><a href="/justificar">Justificar atraso ou falta</a></div>
+</main>
+<footer>{{ loja }} · A localização e a foto são coletadas apenas no momento do registro</footer>
+<script>
+const $ = id => document.getElementById(id);
+function tick(){
+  const n = new Date();
+  $("relogio").textContent = n.toLocaleTimeString("pt-BR");
+  $("data").textContent = n.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
+}
+tick(); setInterval(tick, 500);
+
+$("cpf").addEventListener("input", e => {
+  let v = e.target.value.replace(/\D/g,"").slice(0,11);
+  v = v.replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2");
+  e.target.value = v;
+});
+
+let stream = null;
+async function iniciarCamera(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user", width:{ideal:640}, height:{ideal:480}}, audio:false});
+    $("video").srcObject = stream; $("camerr").style.display="none";
+  }catch(e){
+    $("camerr").style.display="flex";
+    $("camerr").textContent = "Câmera indisponível. Libere o acesso à câmera nas configurações do navegador e recarregue a página.";
+  }
+}
+iniciarCamera();
+function capturar(){
+  const v = $("video");
+  if(!stream || !v.videoWidth) return null;
+  const w = 480, h = Math.round(w * v.videoHeight / v.videoWidth);
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  cv.getContext("2d").drawImage(v, 0, 0, w, h);
+  return cv.toDataURL("image/jpeg", 0.7);
+}
+function posicao(){
+  return new Promise((ok, err) => {
+    if(!navigator.geolocation) return err({message:"Este navegador não suporta localização."});
+    navigator.geolocation.getCurrentPosition(ok, err, {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+  });
+}
+async function bater(){
+  const nome = $("nome").value.trim(), cpf = $("cpf").value.trim();
+  if(!nome || cpf.replace(/\D/g,"").length !== 11){
+    $("msg").className="erro"; $("msg").textContent="Preencha o nome e o CPF completo."; return;
+  }
+  const foto = capturar();
+  if(!foto){ $("msg").className="erro"; $("msg").textContent="Câmera não disponível. Libere o acesso à câmera e recarregue a página."; return; }
+  $("btn").disabled = true; $("msg").className=""; $("msg").style.color="#010066"; $("msg").textContent="Obtendo localização...";
+  try{
+    let geo = {};
+    try{
+      const p = await posicao();
+      geo = {lat:p.coords.latitude, lng:p.coords.longitude, precisao:p.coords.accuracy};
+    }catch(e){
+      if(e.code===1) throw new Error("Permissão de localização negada. Libere nas configurações do navegador.");
+      if(e.code===3) throw new Error("Tempo esgotado ao obter o GPS. Tente novamente.");
+      throw new Error(e.message || "Não foi possível obter a localização.");
+    }
+    const r = await fetch("/bater",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nome, cpf, foto, ...geo})});
+    const d = await r.json();
+    $("msg").style.color=""; $("msg").className = d.ok ? "ok" : "erro";
+    $("msg").textContent = d.ok ? `${d.nome}: ${d.tipo} às ${d.hora}` : d.msg;
+    const ex = $("extra"); ex.textContent = "";
+    if(d.ok && d.atraso_min){
+      ex.append(`Você chegou ${d.atraso_min} min após o horário. `);
+      const a = document.createElement("a"); a.href = "/justificar"; a.textContent = "Justificar atraso"; ex.append(a);
+    }
+    if(d.ok || r.status !== 404){ $("nome").value=""; $("cpf").value=""; }
+  }catch(e){ $("msg").style.color=""; $("msg").className="erro"; $("msg").textContent = e.message || "Erro de conexão com o servidor."; }
+  $("btn").disabled = false; setTimeout(()=>{$("msg").textContent=""; $("extra").textContent="";}, 15000);
+}
+$("btn").onclick = bater;
+["nome","cpf"].forEach(id => $(id).addEventListener("keydown", e => e.key==="Enter" && bater()));
+</script>
+</body>
+</html>

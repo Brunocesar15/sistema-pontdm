@@ -1,0 +1,26 @@
+{% extends "admin_base.html" %}
+{% block conteudo %}
+<h2>Feriados de {{ ano }}</h2>
+<p>Quem trabalha em feriado recebe como extra de 100%, e o dia não conta como falta. Domingo já é tratado automaticamente.</p>
+<form method="get"><input type="number" name="ano" value="{{ ano }}" style="width:6rem"> <button class="sec">Ver ano</button></form>
+<div class="rolar"><table>
+  <tr><th>Data</th><th>Descrição</th><th></th></tr>
+  {% for f in lista %}
+  <tr><td>{{ f.data|data_br }}</td><td>{{ f.descricao }}</td>
+    <td><form class="inline" method="post" action="/admin/feriados/{{ f.data }}/excluir"><button class="sec">Remover</button></form></td></tr>
+  {% else %}<tr><td colspan="3">Nenhum feriado cadastrado neste ano.</td></tr>{% endfor %}
+</table></div>
+<form method="post" action="/admin/feriados">
+  <fieldset><legend>Adicionar feriado</legend>
+    <input type="hidden" name="ano" value="{{ ano }}">
+    <input type="date" name="data" required>
+    <input name="descricao" placeholder="Descrição (ex: Corpus Christi)">
+    <button class="amarelo">Adicionar</button>
+  </fieldset>
+</form>
+<form method="post" action="/admin/feriados/nacionais">
+  <input type="hidden" name="ano" value="{{ ano }}">
+  <button class="sec">Adicionar feriados nacionais fixos de {{ ano }}</button>
+  <small class="muted">Carnaval, Sexta-feira Santa, Corpus Christi e feriados estaduais/municipais você cadastra à mão.</small>
+</form>
+{% endblock %}

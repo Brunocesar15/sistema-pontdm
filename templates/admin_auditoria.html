@@ -1,0 +1,10 @@
+{% extends "admin_base.html" %}
+{% block conteudo %}
+<h2>Auditoria (últimas 200 ações)</h2>
+<p><small class="muted">Registra alterações feitas no painel: marcações manuais ou excluídas, abonos, valores, fechamento de mês etc.</small></p>
+<div class="rolar"><table>
+  <tr><th>Quando</th><th>Ação</th><th>Detalhe</th></tr>
+  {% for r in regs %}<tr><td>{{ r.quando[:10]|data_br }} {{ r.quando[11:16] }}</td><td>{{ r.acao }}</td><td>{{ r.detalhe }}</td></tr>
+  {% else %}<tr><td colspan="3">Nenhum registro.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

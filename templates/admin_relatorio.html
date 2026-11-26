@@ -1,0 +1,76 @@
+{% extends "admin_base.html" %}
+{% block conteudo %}
+<h2>Relatório mensal por funcionário</h2>
+<form method="get">
+  <select name="f" required>
+    <option value="">Funcionário...</option>
+    {% for f in funcs %}<option value="{{ f.id }}" {{ 'selected' if f.id == fid }}>{{ f.nome }}{{ '' if f.ativo else ' (inativo)' }}</option>{% endfor %}
+  </select>
+  <input type="month" name="mes" value="{{ mes }}">
+  <button>Ver</button>
+  {% if fid %}<a href="/admin/relatorio/{{ fid }}/{{ mes }}.pdf" target="_blank"><button type="button" class="amarelo">Baixar PDF</button></a>{% endif %}
+</form>
+
+{% if fid %}
+<p>
+  {% if fechado %}<span class="tag cinza">Mês fechado em {{ fechado[:10]|data_br }}</span>
+    <form class="inline" method="post" action="/admin/mes/reabrir"><input type="hidden" name="mes" value="{{ mes }}"><input type="hidden" name="f" value="{{ fid }}"><button class="sec">Reabrir mês</button></form>
+  {% else %}
+    <form class="inline" method="post" action="/admin/mes/fechar" onsubmit="return confirm('Fechar o mês? Marcações e justificativas ficam travadas.')"><input type="hidden" name="mes" value="{{ mes }}"><input type="hidden" name="f" value="{{ fid }}"><button class="sec">Fechar mês</button></form>
+  {% endif %}
+</p>
+{% if t %}
+<div class="cards">
+  <div><b>{{ t.trabalhado|min_fmt }}</b><small>Trabalhado</small></div>
+  <div><b>{{ (t.extra50 + t.extra100)|min_fmt }}</b><small>Horas extras</small></div>
+  <div><b>{{ t.falta|min_fmt }}</b><small>Faltas/atrasos</small></div>
+  <div><b>{{ t.abonado|min_fmt }}</b><small>Abonado</small></div>
+  <div><b>{{ t.saldo|brl }}</b><small>Saldo a pagar</small></div>
+</div>
+{% if t.incompletos %}<p class="erro">Atenção: {{ t.incompletos }} dia(s) com batida incompleta. Corrija com uma marcação manual.</p>{% endif %}
+{% endif %}
+
+<h2>Justificativas e abonos</h2>
+<div class="rolar"><table>
+  <tr><th>Data</th><th>Tipo</th><th>Motivo</th><th>Status</th><th>Origem</th><th></th></tr>
+  {% for j in justs %}
+  <tr><td>{{ j.data|data_br }}</td><td>{{ j.tipo }}</td><td>{{ j.motivo }}{% if j.resposta %}<br><small class="muted">Resposta: {{ j.resposta }}</small>{% endif %}</td>
+    <td><span class="tag {{ 'verde' if j.status=='aprovada' else ('vermelho' if j.status=='rejeitada' else 'amarelo-t') }}">{{ j.status|capitalize }}</span></td>
+    <td>{{ 'Funcionário' if j.origem=='funcionario' else 'Admin' }}</td>
+    <td>{% if not fechado %}
+      {% if j.status=='pendente' %}<form class="inline" method="post" action="/admin/justificativa/{{ j.id }}/decidir"><button name="acao" value="aprovada">Aprovar</button> <button name="acao" value="rejeitada" class="verm">Rejeitar</button></form>{% endif %}
+      <form class="inline" method="post" action="/admin/justificativa/{{ j.id }}/excluir" onsubmit="return confirm('Excluir esta justificativa?')"><button class="sec">Excluir</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6">Nenhuma justificativa neste mês.</td></tr>{% endfor %}
+</table></div>
+{% if not fechado %}
+<form method="post" action="/admin/abono">
+  <fieldset><legend>Lançar abono (atestado, folga compensada, etc.)</legend>
+    <input type="hidden" name="funcionario_id" value="{{ fid }}">
+    <input type="date" name="data" required>
+    <select name="tipo">{% for tp in tipos %}<option>{{ tp }}</option>{% endfor %}</select>
+    <input name="motivo" placeholder="Observação (opcional)" style="width:14rem">
+    <button class="amarelo">Lançar</button><br>
+    <small class="muted">O abono cobre a falta ou o atraso daquele dia (não desconta). Já fica aprovado.</small>
+  </fieldset>
+</form>
+<form method="post" action="/admin/marcacao">
+  <fieldset><legend>Adicionar marcação manual (esquecimento/correção)</legend>
+    <input type="hidden" name="funcionario_id" value="{{ fid }}">
+    <input type="datetime-local" name="data_hora" required>
+    <button>Adicionar</button>
+  </fieldset>
+</form>
+{% endif %}
+
+<h2>Marcações do mês</h2>
+<div class="rolar"><table>
+  <tr><th>Data/hora</th><th>Origem</th><th>Foto</th><th></th></tr>
+  {% for m in marcs %}
+  <tr><td>{{ m.data_hora[8:10] }}/{{ m.data_hora[5:7] }} {{ m.data_hora[11:16] }}</td>
+    <td>{% if m.dist_m is not none %}GPS - a {{ '%.0f'|format(m.dist_m) }} m da loja{% elif m.lat is not none %}GPS{% else %}Manual / sem GPS{% endif %}</td>
+    <td>{% if m.foto %}<a href="/admin/foto/{{ m.id }}" target="_blank"><img src="/admin/foto/{{ m.id }}" width="56" height="42" style="object-fit:cover;border-radius:6px" loading="lazy"></a>{% else %}-{% endif %}</td>
+    <td>{% if not fechado %}<form class="inline" method="post" action="/admin/marcacao/{{ m.id }}/excluir" onsubmit="return confirm('Excluir esta marcação?')"><button class="sec">Excluir</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4">Nenhuma marcação neste mês.</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

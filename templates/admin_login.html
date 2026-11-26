@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - Ponto</title><link rel="icon" href="/static/icon-192.png"><link rel="stylesheet" href="/static/admin.css"></head>
+<body>
+<div class="login">
+  <img src="/static/logo.png" alt="">
+  <h2 style="margin:.5rem 0">Acesso administrativo</h2>
+  {% if erro %}<p class="erro">{{ erro }}</p>{% endif %}
+  <form method="post"><input type="password" name="senha" placeholder="Senha" autofocus><button class="amarelo" style="width:100%">Entrar</button></form>
+</div>
+</body></html>

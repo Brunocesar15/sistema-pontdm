@@ -1,0 +1,31 @@
+# Ambiente virtual
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Variáveis de ambiente
+.env
+.env.*
+
+# Banco de dados local
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Arquivos temporários
+*.log
+*.tmp
+
+# Dados e imagens de funcionários
+uploads/
+static/uploads/
+
+# IDE
+.vscode/
+.idea/

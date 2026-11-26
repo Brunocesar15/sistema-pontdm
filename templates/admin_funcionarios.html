@@ -1,0 +1,33 @@
+{% extends "admin_base.html" %}
+{% block conteudo %}
+<h2>Funcionários</h2>
+<div class="rolar"><table>
+  <tr><th>Nome</th><th>CPF</th><th>Valor/hora</th><th>Reajuste</th><th>Status</th></tr>
+  {% for i in itens %}{% set f = i.f %}
+  <tr>
+    <td><form class="inline" method="post" action="/admin/funcionario/{{ f.id }}/editar">
+      <input name="nome" value="{{ f.nome }}" style="width:12rem"> <button class="sec">Salvar</button></form></td>
+    <td>{{ f.cpf|cpf_mask }}</td>
+    <td>{{ i.valor|brl }}</td>
+    <td><details><summary>Reajustar</summary>
+      <form method="post" action="/admin/funcionario/{{ f.id }}/valor" style="margin:.4rem 0">
+        <input name="valor" placeholder="Novo valor (8,50)" style="width:8rem" required>
+        <input type="date" name="vigencia" required>
+        <button class="sec">Aplicar</button></form>
+      <small class="muted">O novo valor vale a partir da data; meses anteriores não mudam.</small>
+      <ul style="margin:.4rem 0;padding-left:1.1rem">{% for v in i.hist %}<li>{{ v[0]|data_br if v[0] != '2000-01-01' else 'Início' }}: {{ v[1]|brl }}</li>{% endfor %}</ul>
+    </details></td>
+    <td>{{ 'Ativo' if f.ativo else 'Inativo' }}
+      <form class="inline" method="post" action="/admin/funcionario/{{ f.id }}/alternar"><button class="sec">{{ 'Desativar' if f.ativo else 'Ativar' }}</button></form></td>
+  </tr>
+  {% else %}<tr><td colspan="5">Nenhum funcionário cadastrado.</td></tr>{% endfor %}
+</table></div>
+<form method="post" action="/admin/funcionario">
+  <fieldset><legend>Novo funcionário</legend>
+    <input name="nome" placeholder="Nome completo" required>
+    <input name="cpf" placeholder="CPF" inputmode="numeric" maxlength="14" required>
+    <input name="valor_hora" placeholder="Valor da hora (ex: 8,50)" required>
+    <button class="amarelo">Cadastrar</button>
+  </fieldset>
+</form>
+{% endblock %}

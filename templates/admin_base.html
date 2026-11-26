@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - Ponto</title>
+<link rel="icon" href="/static/icon-192.png">
+<link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+<div class="topo"><img src="/static/logo.png" alt=""><b>Administração do ponto</b>
+  <nav>
+    <a href="/admin" class="{{ 'at' if pagina=='hoje' }}">Hoje</a>
+    <a href="/admin/funcionarios" class="{{ 'at' if pagina=='func' }}">Funcionários</a>
+    <a href="/admin/relatorio" class="{{ 'at' if pagina=='rel' }}">Relatório</a>
+    <a href="/admin/folha" class="{{ 'at' if pagina=='folha' }}">Folha do mês</a>
+    <a href="/admin/feriados" class="{{ 'at' if pagina=='fer' }}">Feriados</a>
+    <a href="/admin/auditoria" class="{{ 'at' if pagina=='aud' }}">Auditoria</a>
+    <a href="/">Tela de ponto</a><a href="/admin/logout">Sair</a>
+  </nav>
+</div>
+<div class="wrap">
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+{% block conteudo %}{% endblock %}
+</div>
+</body>
+</html>
